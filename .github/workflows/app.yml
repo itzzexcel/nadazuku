@@ -9,6 +9,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -50,3 +52,25 @@ jobs:
           name: ${{ steps.buildWithGradle.outputs.releaseName }}
           path: "manager/build/outputs"
           compression-level: 9
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NAME: ${{ steps.buildWithGradle.outputs.releaseName }}
+        run: |
+          tag="${NAME#nadazuku-}"
+          apk="manager/build/outputs/apk/release/$NAME-release.apk"
+          {
+            echo "Unofficial fork of Shizuku for Android 17 and Nothing OS 5.0. Not affiliated with RikkaApps or Nothing."
+            echo
+            echo "See the [README](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md) for the changes, what has been tested and known issues. Do not run it together with the official Shizuku."
+            echo
+            echo "SHA-256: \`$(sha256sum "$apk" | cut -d' ' -f1)\`"
+          } > notes.md
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --clobber
+            gh release edit "$tag" --notes-file notes.md
+          else
+            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "Nadazuku ${tag#v}" --notes-file notes.md
+          fi
