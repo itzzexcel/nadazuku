@@ -1,7 +1,9 @@
 package rikka.shizuku.server
 
+import android.os.Build
 import android.os.FileObserver
 import android.util.Log
+import rikka.shizuku.server.ktx.workerHandler
 import java.io.File
 import java.util.*
 
@@ -12,6 +14,35 @@ interface ApkChangedListener {
 private val observers = Collections.synchronizedMap(HashMap<String, ApkChangedObserver>())
 
 object ApkChangedObservers {
+
+    /**
+     * SELinux does not let the shell watch /data/app on Android 17, and [FileObserver] does not report that.
+     * The system does not deliver package broadcasts to the shell either, so look at the files from time to
+     * time. This does not wake up the device.
+     */
+    private const val POLL_INTERVAL = 30_000L
+
+    private var polling = false
+
+    private fun startPolling() {
+        synchronized(this) {
+            if (polling) return
+            polling = true
+        }
+        workerHandler.postDelayed(object : Runnable {
+            override fun run() {
+                val removed = synchronized(observers) {
+                    observers.filterKeys { !File(it, "base.apk").exists() }.also { observers.keys.removeAll(it.keys) }
+                }
+                for ((path, observer) in removed) {
+                    Log.i("ShizukuServer", "$path is gone")
+                    observer.stopWatching()
+                    observer.getListeners().forEach { it.onApkChanged() }
+                }
+                workerHandler.postDelayed(this, POLL_INTERVAL)
+            }
+        }, POLL_INTERVAL)
+    }
 
     @JvmStatic
     fun start(apkPath: String, listener: ApkChangedListener) {
@@ -25,6 +56,10 @@ object ApkChangedObservers {
             }
         }
         observer.addListener(listener)
+
+        if (Build.VERSION.SDK_INT >= 37) {
+            startPolling()
+        }
     }
 
     @JvmStatic
@@ -57,6 +92,10 @@ class ApkChangedObserver(private val path: String) : FileObserver(path, DELETE) 
         return listeners.remove(listener)
     }
 
+    fun getListeners(): List<ApkChangedListener> {
+        return ArrayList(listeners)
+    }
+
     fun hasListeners(): Boolean {
         return listeners.isNotEmpty()
     }
@@ -70,7 +109,7 @@ class ApkChangedObserver(private val path: String) : FileObserver(path, DELETE) 
 
         if (path == "base.apk") {
             stopWatching()
-            ArrayList(listeners).forEach { it.onApkChanged() }
+            getListeners().forEach { it.onApkChanged() }
         }
     }
 

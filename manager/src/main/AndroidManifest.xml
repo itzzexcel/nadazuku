@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17: connecting to adbd through 127.0.0.1 -->
+    <uses-permission android:name="android.permission.USE_LOOPBACK_INTERFACE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
@@ -17,24 +19,12 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
-    <permission-group
-        android:name="moe.shizuku.manager.permission-group.API"
-        android:description="@string/permission_group_description"
-        android:icon="@drawable/ic_system_icon"
-        android:label="@string/permission_group_label" />
-
     <permission
-        android:name="moe.shizuku.manager.permission.MANAGER"
+        android:name="${applicationId}.permission.MANAGER"
         android:protectionLevel="signature" />
-    <uses-permission android:name="moe.shizuku.manager.permission.MANAGER" />
+    <uses-permission android:name="${applicationId}.permission.MANAGER" />
 
-    <permission
-        android:name="moe.shizuku.manager.permission.API_V23"
-        android:description="@string/permission_description"
-        android:icon="@drawable/ic_system_icon"
-        android:label="@string/permission_label"
-        android:permissionGroup="moe.shizuku.manager.permission-group.API"
-        android:protectionLevel="dangerous" />
+    <!-- moe.shizuku.manager.permission.* belongs to Shizuku and must not be declared here. -->
     <uses-permission
         android:name="moe.shizuku.manager.permission.API_V23"
         tools:node="remove" />
@@ -67,7 +57,7 @@
 
         <activity
             android:name=".MainActivity"
-            android:banner="@mipmap/banner"
+            android:banner="@drawable/ic_launcher"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

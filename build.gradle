@@ -1,5 +1,9 @@
 plugins {
     id("idea")
+    // Loaded once here for every subproject: the Kotlin plugin breaks when each one loads its own.
+    id("com.android.application") apply false
+    id("com.android.library") apply false
+    id("org.jetbrains.kotlin.android") apply false
 }
 
 idea.module {
@@ -7,13 +11,21 @@ idea.module {
 }
 
 subprojects {
+    configurations.configureEach {
+        // The API's rish module asks for the libc++ of NDK 30; use the one of the NDK set below.
+        resolutionStrategy.force('org.lsposed.libcxx:libcxx:28.1.13356709')
+    }
     plugins.withId("com.android.base") {
         android {
-            compileSdk = 36
+            compileSdk {
+                version = release(37)
+            }
             buildToolsVersion = "36.0.0"
-            ndkVersion = "29.0.13113456"
+            ndkVersion = "28.2.13676358"
             defaultConfig {
                 minSdk = 24
+                // Not 37 on purpose: from 37 on, finding the wireless debugging port over mDNS
+                // needs the ACCESS_LOCAL_NETWORK runtime permission.
                 targetSdk = 36
             }
             compileOptions {
@@ -25,9 +37,15 @@ subprojects {
 }
 
 apply from: 'api/manifest.gradle'
-def gitCommitId = 'git rev-parse --short HEAD'.execute([], project.rootDir).text.trim()
-def gitCommitCount = Integer.parseInt('git rev-list --count HEAD'.execute([], project.rootDir).text.trim())
-def baseVersionName = "${api_version_major}.6.0"
+def git = { String... args ->
+    providers.exec {
+        commandLine(['git'] + args.toList())
+        workingDir = rootDir
+    }.standardOutput.asText.get().trim()
+}
+def gitCommitId = git('rev-parse', '--short', 'HEAD')
+def gitCommitCount = Integer.parseInt(git('rev-list', '--count', 'HEAD'))
+def baseVersionName = "${api_version_major}.6.0-nada"
 ext {
     versionCode = gitCommitCount
     versionName = "${baseVersionName}.r${gitCommitCount}.${gitCommitId}"
