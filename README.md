@@ -11,14 +11,15 @@ Apps that use the Shizuku API connect to it without changes, unless they look fo
   - Users other than the main one are seen again (`IUserManager.getUsers` lost two parameters).
   - No crash when starting through wireless debugging on builds that only let system apps turn it on (`MANAGE_DEBUGGING`). You have to turn it on by hand there. Nothing OS 5.0 still allows it.
   - The service stops within 30 seconds after the app is uninstalled. SELinux no longer lets it watch the folder of the app, so it looks from time to time.
-- **Nothing OS**: requests from apps in DualApps or the private space are shown in the main user instead of being denied. This is not tested on a device yet.
+- **Nothing OS**: requests from apps in DualApps or the private space are shown in the main user instead of being denied.
 - **Authorization** is only kept by the service (`/data/user_de/0/com.android.shell/nadazuku.json`). Shizuku also trusts the runtime permission `moe.shizuku.manager.permission.API_V23`, but a fork must not declare that permission, so any app could declare it and grant itself access.
+- **Start on boot** waits up to 15 seconds for wireless debugging instead of 3, so the service can start before the first unlock.
 - Own name, icon, application id (`dev.itzzexcel.nadazuku`) and signature permission, as the license of Shizuku requires.
 - Gradle 9.9, AGP 9.5, Kotlin 2.5, compile SDK 37, NDK 28.2 and the current Shizuku-API. The target SDK stays at 36: from 37 on, finding the wireless debugging port needs one more runtime permission.
 
 ## Status
 
-Tested on a Nothing Phone (3) with Nothing OS 5.0 (Android 17): start through adb and wireless debugging, pairing, permission requests, user services, and updating or uninstalling the app. Start on boot is not tested yet.
+Tested on a Nothing Phone (3) with Nothing OS 5.0 (Android 17): start through adb and wireless debugging, pairing, permission requests (also from DualApps and the private space), user services, start on boot through wireless debugging, and updating or uninstalling the app.
 
 Known issue: `rish` always returns exit code 0.
 
