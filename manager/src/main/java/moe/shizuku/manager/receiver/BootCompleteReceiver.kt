@@ -81,7 +81,8 @@ class BootCompleteReceiver : BroadcastReceiver() {
             }
             if (Settings.Global.getInt(cr, "adb_wifi_enabled", 0) == 1) {
                 adbMdns.start()
-                latch.await(3, TimeUnit.SECONDS)
+                // After a reboot, wireless debugging may need several seconds to connect and publish its port
+                latch.await(15, TimeUnit.SECONDS)
                 adbMdns.stop()
             }
             pending.finish()
